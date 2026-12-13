@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인간인증시스템</title>
+<meta name="description" content="인간인증시스템은 「인간 인증 표준」에 따라 인간 여부를 판정하고 공식 인간 인증서를 발급합니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='46' fill='%23fff' stroke='%230b2a5b' stroke-width='6'/%3E%3Cpath d='M50 26c-13 0-23 10-23 23M73 49c0-13-10-23-23-23M50 38c-6 0-11 5-11 11v8M61 49c0-6-5-11-11-11M50 48v20M61 54v6c0 8-5 13-11 15' fill='none' stroke='%230b2a5b' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#0b2a5b;--navy2:#163d7a;--line:#d9dee6;--line2:#e9edf2;--ink:#1a1f2b;--sub:#5a6272;--mute:#8a93a3;--bg2:#f4f6f9;--blue:#1f5fbf;--red:#b23b2e;--ok:#1f7a4d}
+html{scroll-behavior:smooth}
+body{font-family:Pretendard,'Noto Sans KR','Apple SD Gothic Neo',sans-serif;color:var(--ink);background:#fff;font-size:16px;line-height:1.6;word-break:keep-all;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* util */
+.util{background:var(--bg2);border-bottom:1px solid var(--line);font-size:13px;color:var(--sub)}
+.util .wrap{display:flex;justify-content:space-between;align-items:center;min-height:36px;gap:12px}
+.util .flag{display:flex;align-items:center;gap:8px}
+.util .links{display:flex;gap:20px}
+.util .links a:hover{color:var(--navy);text-decoration:underline}
+.demo-bar{background:#fff7e6;border-bottom:1px solid #f0d9a8;color:#7a5410;font-size:13px;text-align:center;padding:7px 12px}
+/* header */
+header{border-bottom:3px solid var(--navy);background:#fff;position:relative;z-index:20}
+header .wrap{display:flex;align-items:center;justify-content:space-between;height:92px}
+.brand{display:flex;align-items:center;gap:14px}
+.brand .nm{font-size:27px;font-weight:800;letter-spacing:-1px;color:var(--navy);line-height:1.2}
+.brand .en{font-size:11.5px;font-weight:600;letter-spacing:2.6px;color:var(--sub);margin-top:3px}
+nav.gnb{display:flex;gap:40px;font-size:17px;font-weight:700;align-items:center}
+nav.gnb a{position:relative;padding:34px 0}
+nav.gnb a.on,nav.gnb a:hover{color:var(--navy)}
+nav.gnb a.on:after{content:"";position:absolute;left:0;right:0;bottom:-3px;height:3px;background:var(--blue)}
+.srch{width:40px;height:40px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
+.srch:hover{border-color:var(--navy)}
+.menu-btn{display:none;width:40px;height:40px;border:1px solid var(--line);align-items:center;justify-content:center}
+.search-row{display:none;border-bottom:1px solid var(--line);background:#fff}
+.search-row.open{display:block}
+.search-row form{display:flex;gap:8px;padding:14px 0}
+.search-row input{flex:1;height:46px;border:1px solid var(--line);padding:0 14px}
+/* buttons, forms */
+.btn{height:52px;padding:0 26px;font-size:16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:10px;border:1px solid transparent;white-space:nowrap}
+.btn.p{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.p:hover{background:var(--navy2)}
+.btn.o{border-color:var(--navy);color:var(--navy);background:#fff}
+.btn.o:hover{background:#f2f5fa}
+.btn.g{border-color:var(--line);color:var(--sub);background:#fff}
+.btn.sm{height:40px;padding:0 16px;font-size:14px}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.field{margin-bottom:18px}
+.field label{display:block;font-size:14px;font-weight:700;margin-bottom:8px}
+.field label em{color:var(--red);font-style:normal;margin-left:2px}
+.field input[type=text],.field input[type=tel]{width:100%;height:52px;border:1px solid #c3cad5;padding:0 16px;font-size:16px;background:#fff}
+.field input:focus{outline:2px solid var(--blue);outline-offset:-1px;border-color:var(--blue)}
+.field .hint{font-size:13px;color:var(--mute);margin-top:6px}
+.field .err{font-size:13px;color:var(--red);margin-top:6px;display:none}
+.field.bad .err{display:block}
+.field.bad input{border-color:var(--red)}
+.msg{padding:14px 16px;font-size:14.5px;border:1px solid;margin:14px 0}
+.msg.e{background:#fdf3f2;border-color:#efc9c4;color:#8f2a1f}
+.msg.i{background:#f2f6fc;border-color:#cbd8ec;color:#173f7a}
+/* hero */
+.hero{padding:32px 0;border-bottom:1px solid var(--line)}
+.split{display:grid;grid-template-columns:1fr 720px;gap:44px;align-items:center}
+.intro .eyebrow{font-size:13px;font-weight:700;letter-spacing:3px;color:var(--sub)}
+.intro h1{margin-top:14px;font-size:36px;line-height:1.33;font-weight:800;letter-spacing:-1px;color:var(--navy)}
+.intro p{margin-top:18px;font-size:16.5px;line-height:1.75;color:var(--sub);font-weight:500}
+.intro .btns{margin-top:30px;display:flex;gap:8px;flex-wrap:wrap}
+.slider{position:relative;height:420px;overflow:hidden;background:var(--navy)}
+.slide{position:absolute;inset:0;opacity:0;transition:opacity .6s;pointer-events:none}
+.slide.on{opacity:1;pointer-events:auto}
+.slide img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 38%}
+.slide .shade{position:absolute;inset:0;background:linear-gradient(90deg,rgba(8,30,66,.7) 0%,rgba(8,30,66,.25) 45%,rgba(8,30,66,0) 65%),linear-gradient(180deg,rgba(11,42,91,0) 40%,rgba(8,30,66,.88) 100%)}
+.slide.gfx{background:linear-gradient(135deg,#0b2a5b 0%,#123a78 60%,#1b4f9b 100%)}
+.slide.gfx .grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:36px 36px}
+.slide.gfx .big{position:absolute;right:32px;top:26px;color:rgba(255,255,255,.92);text-align:right}
+.slide.gfx .big b{display:block;font-size:64px;font-weight:800;letter-spacing:-2px;line-height:1}
+.slide.gfx .big span{font-size:14px;letter-spacing:3px;font-weight:600;opacity:.75}
+.slide.gfx .ring{position:absolute;right:-60px;bottom:-90px;width:340px;height:340px;color:rgba(255,255,255,.08)}
+.slide .cap{position:absolute;left:32px;bottom:30px;right:32px;color:#fff}
+.slide .tag{display:inline-block;font-size:13px;font-weight:700;letter-spacing:1px;padding:5px 10px;border:1px solid rgba(255,255,255,.7)}
+.slide h2{margin-top:12px;font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.3}
+.slide .sub{margin-top:6px;font-size:15px;opacity:.85}
+.slide .go{margin-top:18px;display:inline-flex;align-items:center;gap:14px;height:44px;padding:0 20px;background:#fff;color:var(--navy);font-size:15px;font-weight:700}
+.ctrl{position:absolute;right:28px;bottom:30px;display:flex;gap:6px;z-index:3}
+.ctrl .pg,.ctrl button{height:40px;background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700}
+.ctrl .pg{padding:0 16px;gap:5px;color:var(--sub)}.ctrl .pg b{color:var(--navy)}
+.ctrl button{width:40px}
+/* schedule band */
+.band{background:var(--navy);color:#fff}
+.band .wrap{display:flex;align-items:center;gap:28px;min-height:76px;flex-wrap:wrap;padding-top:12px;padding-bottom:12px}
+.band .lbl{font-size:13px;font-weight:700;letter-spacing:2px;border:1px solid rgba(255,255,255,.5);padding:4px 10px}
+.band dl{display:flex;gap:28px;flex-wrap:wrap;font-size:15px}
+.band dt{font-size:12.5px;opacity:.65;font-weight:600}
+.band dd{font-weight:700}
+.band .btn{margin-left:auto;background:#fff;color:var(--navy);height:44px;font-size:15px}
+/* lower */
+.lower .wrap{display:grid;grid-template-columns:1fr 470px;gap:40px;padding-top:44px;padding-bottom:64px}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--ink);padding-bottom:12px}
+.sec-t h2{font-size:20px;font-weight:800;letter-spacing:-.5px}
+.sec-t a{font-size:13px;color:var(--sub);font-weight:600}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);border-left:1px solid var(--line);margin-top:18px}
+.quick a{border:1px solid var(--line);border-left:none;height:150px;background:#fafbfc;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-size:16px;font-weight:700}
+.quick a:hover{background:#f0f4fa;color:var(--navy)}
+.quick svg{width:44px;height:44px}
+.nlist{list-style:none}
+.nlist li a{display:flex;justify-content:space-between;gap:16px;padding:15px 2px;border-bottom:1px solid var(--line);font-size:15px;font-weight:500}
+.nlist li a:hover .t{color:var(--navy);text-decoration:underline}
+.nlist em,.badge{font-style:normal;font-size:12px;font-weight:700;color:#fff;background:var(--navy);padding:1px 6px;margin-right:8px;white-space:nowrap}
+.nlist time{color:var(--sub);font-size:14px;white-space:nowrap}
+/* sub page */
+.ptop{border-bottom:1px solid var(--line);background:linear-gradient(180deg,#f7f9fc,#fff)}
+.ptop .wrap{padding-top:40px;padding-bottom:30px}
+.crumb{font-size:13px;color:var(--mute)}
+.crumb a:hover{text-decoration:underline}
+.ptop h1{margin-top:10px;font-size:34px;font-weight:800;letter-spacing:-1px;color:var(--navy)}
+.ptop p{margin-top:8px;color:var(--sub);font-size:15.5px}
+.tabs{display:flex;border-bottom:1px solid var(--line);margin-top:28px;overflow-x:auto}
+.tabs a{padding:14px 22px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;margin-bottom:-1px;white-space:nowrap}
+.tabs a.on{color:var(--navy);border-color:var(--navy)}
+.content{padding:40px 0 80px}
+.content h2{font-size:22px;font-weight:800;letter-spacing:-.5px;margin:36px 0 14px;color:var(--navy)}
+.content h2:first-child{margin-top:0}
+.content h3{font-size:17px;font-weight:800;margin:24px 0 10px}
+.content p{margin-bottom:12px;color:#2c3340}
+.prose{max-width:820px}
+.dash{list-style:none;margin:6px 0 16px}
+.dash li{position:relative;padding-left:16px;margin-bottom:8px;color:#2c3340}
+.dash li:before{content:"";position:absolute;left:0;top:.8em;width:7px;height:1.5px;background:var(--navy)}
+table.t{width:100%;border-collapse:collapse;border-top:2px solid var(--ink);font-size:15px;margin:8px 0 20px}
+table.t th,table.t td{border-bottom:1px solid var(--line);padding:13px 14px;text-align:left;vertical-align:top}
+table.t th{background:var(--bg2);font-weight:700;width:180px;color:var(--ink)}
+table.t thead th{width:auto;font-size:14px}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border:1px solid var(--line);margin:8px 0 24px}
+.steps div{padding:24px 22px;border-right:1px solid var(--line);position:relative}
+.steps div:last-child{border-right:0}
+.steps b{display:block;font-size:13px;color:var(--blue);letter-spacing:1px}
+.steps strong{display:block;font-size:18px;margin:6px 0 6px}
+.steps span{font-size:14px;color:var(--sub)}
+details.faq{border-bottom:1px solid var(--line)}
+details.faq summary{list-style:none;padding:18px 4px;font-weight:700;cursor:pointer;display:flex;gap:12px}
+details.faq summary::-webkit-details-marker{display:none}
+details.faq summary:before{content:"Q";color:var(--blue);font-weight:800}
+details.faq[open] summary{color:var(--navy)}
+details.faq div{padding:0 4px 20px 28px;color:#2c3340}
+/* apply */
+.stepper{display:flex;margin-bottom:34px;border:1px solid var(--line)}
+.stepper div{flex:1;padding:16px 18px;font-weight:700;color:var(--mute);border-right:1px solid var(--line);font-size:15px;background:#fafbfc}
+.stepper div:last-child{border-right:0}
+.stepper div b{display:block;font-size:12px;letter-spacing:1px}
+.stepper div.on{color:#fff;background:var(--navy)}
+.stepper div.done{color:var(--navy);background:#fff}
+.datebar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:22px}
+.datebar button{border:1px solid #c3cad5;padding:16px 10px;text-align:center;background:#fff}
+.datebar button b{display:block;font-size:20px;font-weight:800}
+.datebar button span{font-size:13px;color:var(--sub)}
+.datebar button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.datebar button.on span{color:#c9d6ee}
+.slots-h{display:flex;justify-content:space-between;align-items:center;margin:18px 0 10px;font-weight:800}
+.slots-h small{font-weight:500;color:var(--sub);font-size:13px}
+.slots{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.slot{border:1px solid #c3cad5;background:#fff;height:62px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:17px}
+.slot span{font-size:12px;font-weight:600;color:var(--ok)}
+.slot:hover:not([disabled]){border-color:var(--navy)}
+.slot.sel{background:var(--navy);border-color:var(--navy);color:#fff}
+.slot.sel span{color:#c9d6ee}
+.slot[disabled]{background:#f1f3f6;color:#a6aebb;cursor:not-allowed}
+.slot[disabled] span{color:#a6aebb}
+.lunch{grid-column:1/-1;text-align:center;font-size:13px;color:var(--mute);padding:6px 0;border-top:1px dashed var(--line);border-bottom:1px dashed var(--line);margin:6px 0}
+.legend{display:flex;gap:18px;font-size:13px;color:var(--sub);margin-top:14px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border:1px solid #c3cad5;margin-right:6px;vertical-align:-1px}
+.actions{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:30px;padding-top:24px;border-top:1px solid var(--line);flex-wrap:wrap}
+.sumbox{border:1px solid var(--line);background:var(--bg2);padding:18px 22px;margin-bottom:26px;display:grid;grid-template-columns:110px 1fr;row-gap:6px;font-size:15px}
+.sumbox dt{color:var(--sub);font-weight:600}
+.sumbox dd{font-weight:700}
+.agree{border:1px solid var(--line);margin:8px 0 6px}
+.agree .scroll{padding:16px 18px;font-size:13.5px;color:var(--sub);max-height:200px;overflow:auto;background:#fbfcfd;border-bottom:1px solid var(--line);line-height:1.7}
+.agree .scroll b{color:var(--ink)}
+.agree label{display:flex;gap:10px;align-items:center;padding:14px 18px;font-weight:700;cursor:pointer}
+.agree input{width:20px;height:20px;accent-color:var(--navy)}
+.receipt{max-width:640px;margin:0 auto;border:1px solid #9aa6b8;padding:36px 40px;position:relative;background:#fff}
+.receipt:before{content:"";position:absolute;inset:8px;border:1px solid #e3e7ee;pointer-events:none}
+.receipt .h{display:flex;justify-content:space-between;align-items:flex-start;position:relative}
+.receipt .h .t{font-size:24px;font-weight:800;letter-spacing:6px;color:var(--navy)}
+.receipt .h .te{font-size:10.5px;letter-spacing:3px;color:var(--sub);font-weight:600;margin-top:4px}
+.receipt .no{margin:26px 0 8px;text-align:center;position:relative}
+.receipt .no small{display:block;font-size:13px;color:var(--sub);font-weight:600;letter-spacing:1px}
+.receipt .no b{display:block;font-size:40px;font-weight:800;letter-spacing:2px;color:var(--navy);font-variant-numeric:tabular-nums}
+.receipt dl{display:grid;grid-template-columns:96px 1fr;border-top:1px solid var(--ink);margin-top:18px;position:relative}
+.receipt dt,.receipt dd{padding:11px 4px;border-bottom:1px dotted #d6dce6;font-size:15px}
+.receipt dt{color:var(--sub);font-weight:600}
+.receipt dd{font-weight:700}
+.receipt .foot{display:flex;justify-content:space-between;align-items:flex-end;margin-top:24px;font-weight:700;color:var(--navy);position:relative}
+.receipt .foot small{display:block;font-size:12px;color:var(--sub);font-weight:500}
+.receipt .stamp{width:64px;height:64px;color:#b23b2e;opacity:.85}
+.status{display:inline-block;font-size:13px;font-weight:800;padding:2px 10px;border:1px solid}
+.status.ok{color:var(--ok);border-color:#9fd0b6;background:#eef8f2}
+.status.no{color:var(--red);border-color:#efc9c4;background:#fdf3f2}
+.box{border:1px solid var(--line);padding:28px 30px;max-width:640px}
+/* about */
+.org{display:flex;flex-direction:column;align-items:center;margin:18px 0 10px}
+.org .top{background:var(--navy);color:#fff;font-weight:800;padding:14px 40px}
+.org .v{width:1px;height:26px;background:#9aa6b8}
+.org .row{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:100%;position:relative;padding-top:26px}
+.org .row:before{content:"";position:absolute;top:0;left:16.6%;right:16.6%;height:1px;background:#9aa6b8}
+.org .col{text-align:center;position:relative}
+.org .col:before{content:"";position:absolute;top:-26px;left:50%;width:1px;height:26px;background:#9aa6b8}
+.org .col b{display:block;border:2px solid var(--navy);color:var(--navy);padding:12px;font-weight:800}
+.org .col span{display:block;border:1px solid var(--line);border-top:0;padding:9px;font-size:14px;color:var(--sub);background:#fafbfc}
+.hist{list-style:none;border-left:2px solid var(--navy);margin:10px 0 0 8px}
+.hist li{position:relative;padding:0 0 22px 26px}
+.hist li:before{content:"";position:absolute;left:-7px;top:6px;width:12px;height:12px;background:#fff;border:2px solid var(--navy);border-radius:50%}
+.hist b{display:block;color:var(--navy);font-size:15px}
+.greet{display:grid;grid-template-columns:1fr 260px;gap:48px;align-items:start}
+.greet .sign{margin-top:26px;font-weight:800;font-size:17px}
+.greet .sign small{display:block;font-size:13px;color:var(--sub);font-weight:600}
+.greet aside{border:1px solid var(--line);padding:26px;text-align:center;color:var(--navy)}
+.greet aside svg{width:120px;height:120px}
+.greet aside p{font-size:14px;color:var(--sub);margin-top:12px}
+.values{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:12px 0 8px}
+.values div{border:1px solid var(--line);padding:22px}
+.values b{display:block;color:var(--navy);font-size:18px;margin-bottom:6px}
+.values span{font-size:14.5px;color:var(--sub)}
+.mapcard{border:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr}
+.mapcard .vis{background:#eef2f7;min-height:260px;position:relative;overflow:hidden}
+.mapcard .vis .g{position:absolute;inset:0;background-image:linear-gradient(#dfe5ee 1px,transparent 1px),linear-gradient(90deg,#dfe5ee 1px,transparent 1px);background-size:28px 28px}
+.mapcard .vis .pin{position:absolute;left:50%;top:46%;transform:translate(-50%,-100%);text-align:center;color:var(--navy);font-weight:800;font-size:14px}
+.mapcard .vis .pin svg{width:34px;height:34px;display:block;margin:0 auto 4px}
+.mapcard .info{padding:26px 28px}
+.mapcard .info .btns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+/* notice */
+.board-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:12px;flex-wrap:wrap}
+.board-top form{display:flex;gap:6px}
+.board-top input{height:42px;border:1px solid var(--line);padding:0 12px;width:240px}
+table.board{width:100%;border-collapse:collapse;border-top:2px solid var(--ink)}
+table.board th,table.board td{border-bottom:1px solid var(--line);padding:15px 10px;font-size:15px}
+table.board th{background:var(--bg2);font-size:14px}
+table.board td.n,table.board td.d{text-align:center;color:var(--sub);white-space:nowrap}
+table.board td.n{width:80px}table.board td.d{width:130px}
+table.board td a:hover{color:var(--navy);text-decoration:underline}
+.view-h{border-top:2px solid var(--ink);border-bottom:1px solid var(--line);padding:22px 8px}
+.view-h h2{margin:0 !important;color:var(--ink) !important;font-size:22px}
+.view-h .meta{margin-top:8px;font-size:14px;color:var(--sub);display:flex;gap:18px}
+.view-b{padding:30px 8px 40px;border-bottom:1px solid var(--line);max-width:860px}
+.view-b h4{font-size:16px;margin:22px 0 8px;font-weight:800}
+.view-b img{max-width:100%;display:block;margin:0 0 20px;border:1px solid var(--line)}
+.prevnext{list-style:none;border-bottom:1px solid var(--line)}
+.prevnext li{display:flex;gap:18px;padding:14px 8px;border-top:1px solid var(--line2);font-size:15px}
+.prevnext li span{color:var(--sub);width:60px;flex:none}
+.empty{padding:50px 0;text-align:center;color:var(--sub)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,40,.45);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.open{display:flex}
+.modal .card{background:#fff;max-width:420px;width:100%;padding:28px}
+.modal .card h3{font-size:19px;font-weight:800;margin-bottom:10px}
+.modal .card p{color:var(--sub);font-size:15px}
+.modal .card .row{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
+.spinner{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+.spinner.d{border-color:#c9d1dd;border-top-color:var(--navy)}
+@keyframes sp{to{transform:rotate(360deg)}}
+/* footer */
+footer{border-top:1px solid var(--line);background:var(--bg2);font-size:13px;color:var(--sub)}
+footer .wrap{padding-top:28px;padding-bottom:34px;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer .fb{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--navy);font-size:16px;margin-bottom:10px}
+footer .fl{display:flex;gap:16px;font-weight:700;color:var(--ink)}
+footer .fl a:hover{text-decoration:underline}
+/* responsive */
+@media (max-width:1100px){
+ .split{grid-template-columns:1fr}
+ .lower .wrap{grid-template-columns:1fr}
+ nav.gnb{gap:26px;font-size:16px}
+}
+@media (max-width:900px){
+ header .wrap{height:72px}
+ .brand svg{width:42px;height:42px}
+ .brand .nm{font-size:21px}.brand .en{font-size:9.5px;letter-spacing:1.8px}
+ .menu-btn{display:flex}
+ nav.gnb{display:none;position:absolute;left:0;right:0;top:100%;background:#fff;flex-direction:column;align-items:stretch;gap:0;border-bottom:3px solid var(--navy);box-shadow:0 10px 20px rgba(0,0,0,.08)}
+ nav.gnb.open{display:flex}
+ nav.gnb a{padding:16px 20px;border-top:1px solid var(--line2)}
+ nav.gnb a.on:after{display:none}
+ nav.gnb .srch{display:none}
+ .util .links{display:none}
+ .intro h1{font-size:28px}
+ .slider{height:340px}
+ .slide h2{font-size:23px}
+ .ctrl{right:14px;bottom:14px}.ctrl .pg{display:none}
+ .slide .cap{left:20px;bottom:20px}
+ .slide.gfx .big b{font-size:44px}
+ .quick{grid-template-columns:repeat(2,1fr)}
+ .quick a{height:120px}
+ .band .btn{margin-left:0}
+ .steps{grid-template-columns:1fr 1fr}
+ .steps div{border-bottom:1px solid var(--line)}
+ .slots{grid-template-columns:repeat(3,1fr)}
+ .greet{grid-template-columns:1fr}
+ .values{grid-template-columns:1fr}
+ .mapcard{grid-template-columns:1fr}
+ .org .row{grid-template-columns:1fr;gap:16px}
+ .org .row:before,.org .col:before{display:none}
+ table.t th{width:110px}
+ .receipt{padding:28px 22px}
+ .receipt .no b{font-size:32px}
+ .ptop h1{font-size:27px}
+ table.board td.n{display:none}
+ .board-top input{width:160px}
+ .stepper div{padding:12px;font-size:13px}
+}
+@media print{
+ .util,header,footer,.no-print,.demo-bar{display:none !important}
+ .receipt{border-color:#000}
+}
+</style>
+<script src="config.js"></script>
+<script src="assets/hv.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+ <symbol id="seal" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="47" fill="none" stroke="currentColor" stroke-width="3"/>
+  <circle cx="50" cy="50" r="40" fill="none" stroke="currentColor" stroke-width="1.2"/>
+  <path d="M50 22c-14 0-25 11-25 25M50 30c-9.5 0-17 7.5-17 17M50 38c-5 0-9 4-9 9v6M75 47c0-14-11-25-25-25M67 47c0-9.5-7.5-17-17-17M59 47c0-5-4-9-9-9M50 46v18M59 52v8c0 6-4 11-9 13M41 60c0 6 2 11 6 14M67 54v4c0 10-6 19-15 22M33 54v4c0 7 3 14 8 18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+ </symbol>
+</defs></svg>
+
+<div id="demoBar" class="demo-bar" hidden>데모 모드입니다. config.js에 API 주소를 넣기 전까지 예약은 이 브라우저에만 저장됩니다.</div>
+<div class="util"><div class="wrap">
+ <div class="flag"><svg width="16" height="16" style="color:#0b2a5b"><use href="#seal"/></svg>이 누리집은 인간인증시스템의 공식 누리집입니다.</div>
+ <div class="links"><a href="#/check">접수번호 조회</a><a href="#/about/location">오시는 길</a><a href="#/privacy">개인정보 처리방침</a></div>
+</div></div>
+
+<header><div class="wrap">
+ <a class="brand" href="#/" aria-label="인간인증시스템 홈">
+  <svg width="52" height="52" style="color:#0b2a5b"><use href="#seal"/></svg>
+  <div><div class="nm">인간인증시스템</div><div class="en">HUMAN VERIFICATION SYSTEM</div></div>
+ </a>
+ <nav class="gnb" id="gnb">
+  <a href="#/guide" data-m="guide">인증 안내</a>
+  <a href="#/apply" data-m="apply">인증 신청</a>
+  <a href="#/check" data-m="check">인증서 조회</a>
+  <a href="#/notice" data-m="notice">알림마당</a>
+  <a href="#/about" data-m="about">기관 소개</a>
+  <button class="srch" id="srchBtn" aria-label="검색"><svg width="18" height="18" viewBox="0 0 18 18"><circle cx="8" cy="8" r="6" fill="none" stroke="#1a1f2b" stroke-width="1.8"/><path d="M12.5 12.5L16.5 16.5" stroke="#1a1f2b" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+ </nav>
+ <button class="menu-btn" id="menuBtn" aria-label="메뉴"><svg width="20" height="20" viewBox="0 0 20 20"><path d="M2 5h16M2 10h16M2 15h16" stroke="#1a1f2b" stroke-width="2"/></svg></button>
+</div></header>
+<div class="search-row" id="searchRow"><div class="wrap"><form id="searchForm"><label class="sr" for="q">공지사항 검색</label><input id="q" placeholder="공지사항 검색어를 입력하십시오"><button class="btn p sm" type="submit">검색</button></form></div></div>
+
+<main id="app"></main>
+
+<footer><div class="wrap">
+ <div>
+  <div class="fb"><svg width="26" height="26"><use href="#seal"/></svg>인간인증시스템</div>
+  <div>임시 검사실 · 서울특별시 종로구 성균관로 25-2 성균관대학교 경영관 1층 성균갤러리</div>
+  <div>검사실 운영 12. 21. – 12. 23. · 10:00 – 18:00 (13:00 – 14:00 점심시간)</div>
+  <div style="margin-top:10px">© 2036 인간인증시스템 · HUMAN VERIFICATION SYSTEM</div>
+ </div>
+ <div class="fl"><a href="#/privacy">개인정보 처리방침</a><a href="#/about/location">오시는 길</a><a href="#/notice">공지사항</a></div>
+</div></footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true"><div class="card">
+ <h3 id="mT"></h3><p id="mB"></p>
+ <div class="row"><button class="btn g sm" id="mNo">닫기</button><button class="btn p sm" id="mYes">확인</button></div>
+</div></div>
+
+<script>
+(function(){
+'use strict';
+var HV = window.HV, esc = HV.esc, api = HV.api;
+var app = document.getElementById('app');
+if (HV.demo) document.getElementById('demoBar').hidden = false;
+
+/* ---------- 아이콘 ---------- */
+var I = {
+ doc:'<svg viewBox="0 0 44 44" fill="none" stroke="#0b2a5b" stroke-width="2"><rect x="9" y="5" width="26" height="34" rx="2"/><path d="M15 15h14M15 22h14M15 29h8"/></svg>',
+ search:'<svg viewBox="0 0 44 44" fill="none" stroke="#0b2a5b" stroke-width="2"><circle cx="19" cy="19" r="11"/><path d="M27 27l9 9"/></svg>',
+ shield:'<svg viewBox="0 0 44 44" fill="none" stroke="#0b2a5b" stroke-width="2"><path d="M22 5l14 6v10c0 9-6 15-14 18-8-3-14-9-14-18V11z"/><path d="M16 22l5 5 8-9"/></svg>',
+ faq:'<svg viewBox="0 0 44 44" fill="none" stroke="#0b2a5b" stroke-width="2"><circle cx="22" cy="22" r="16"/><path d="M17 17c0-3 2.5-5 5-5s5 2 5 5c0 4-5 4-5 8M22 31v1"/></svg>',
+ play:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9-5.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>',
+ pause:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4 2v10M10 2v10" stroke="currentColor" stroke-width="2"/></svg>',
+ prev:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M9.5 1.5 4 7l5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+ next:'<svg width="14" height="14" viewBox="0 0 14 14"><path d="M4.5 1.5 10 7l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>',
+ pin:'<svg viewBox="0 0 34 34"><path d="M17 2c-6 0-11 5-11 11 0 8 11 19 11 19s11-11 11-19c0-6-5-11-11-11z" fill="#0b2a5b"/><circle cx="17" cy="13" r="4.5" fill="#fff"/></svg>'
+};
+var SEAL = '<svg style="color:currentColor"><use href="#seal"/></svg>';
+
+/* ---------- 공지사항 ---------- */
+var P = HV.PLACE;
+var NOTICES = [
+ {id:1,title:'인증심사관 1기 임용 결과 공고',date:'2036.03.20',body:
+  '<p>인간인증시스템 1기 인증심사관 임용 결과를 다음과 같이 공고합니다.</p>'+
+  '<table class="t"><tr><th>임용 인원</th><td>12명</td></tr><tr><th>임용일</th><td>2036. 4. 1.</td></tr><tr><th>배치</th><td>인증심사국 면접심사과</td></tr></table>'+
+  '<p>임용자 전원은 임용 전 본인의 인간 인증 검사를 받았으며, 모두 HUMAN 판정을 받았습니다. 1기 인증심사관의 검사 기록은 「인간 인증 표준」에 따라 기준 자료로 활용됩니다.</p>'},
+ {id:2,title:'인간인증시스템 공식 출범',date:'2036.04.01',body:
+  '<img src="assets/launch.jpg" alt="인간인증시스템 공식 출범식">'+
+  '<p>2036년 4월 1일, 인간인증시스템이 공식 출범했습니다. 출범식에는 관계 기관장과 1기 인증심사관이 참석했습니다.</p>'+
+  '<p>인간인증시스템은 「인간 인증 표준」에 따라 인간 여부를 판정하고 공식 인간 인증서를 발급하는 국내 유일의 인증 기관입니다. 사람과 AI 휴머노이드를 눈으로 구별할 수 없게 된 지금, 인간 인증서는 고용과 금융, 공공 서비스 이용의 기본 요건이 됩니다.</p>'},
+ {id:3,title:'기업 채용 시 인간 인증서 제출 의무화 안내',date:'2036.09.01',body:
+  '<p>2034년 발생한 대규모 AI 위장 취업 사건 이후 마련된 후속 조치에 따라, 2036년 9월 1일부터 일정 규모 이상의 기업은 채용 최종 합격자에게 인간 인증서를 받아야 합니다.</p>'+
+  '<table class="t"><tr><th>대상</th><td>상시 근로자 300인 이상 기업</td></tr><tr><th>제출 시점</th><td>최종 합격 후 입사 전</td></tr><tr><th>미제출 시</th><td>채용 확정 불가</td></tr></table>'+
+  '<p>채용 담당자는 인증서 진위확인 서비스로 제출된 인증서의 유효 여부를 확인하시기 바랍니다.</p>'},
+ {id:4,title:'미인증 인간의 공공서비스 이용 제한 시행 안내',date:'2036.10.30',body:
+  '<p>「인간 인증 표준」에 따라 2037년 1월 1일부터 인간 인증서를 보유하지 않은 사람은 다음 서비스 이용이 제한됩니다.</p>'+
+  '<ul class="dash"><li>전자 민원 신청 및 증명서 발급</li><li>금융기관 비대면 계좌 개설</li><li>공공기관 채용 응시</li></ul>'+
+  '<p>인증서가 없는 사람은 법적으로 \'미인증 인간\'이 됩니다. 기한 안에 인증을 받으시기 바랍니다.</p>'},
+ {id:5,title:'개인정보 처리방침 개정 안내',date:'2036.11.17',body:
+  '<p>인증 신청 시 수집하는 개인정보 항목을 최소화하여 개인정보 처리방침을 개정합니다.</p>'+
+  '<table class="t"><tr><th>수집 항목</th><td>이름, 휴대전화 번호</td></tr><tr><th>시행일</th><td>2036. 11. 17.</td></tr></table>'+
+  '<p>자세한 내용은 <a href="#/privacy" style="text-decoration:underline">개인정보 처리방침</a>에서 확인하실 수 있습니다.</p>'},
+ {id:6,title:'인증서 진위확인 서비스 이용 안내',date:'2036.11.24',body:
+  '<p>인간 인증서의 위조와 변조를 막기 위해 진위확인 서비스를 운영합니다. 인증서 번호를 입력하면 발급 여부와 판정 결과를 확인할 수 있습니다.</p>'+
+  '<ul class="dash"><li>메뉴: 인증서 조회 › 인증서 진위확인</li><li>조회 대상: 판정 통보가 끝난 인증서</li></ul>'+
+  '<p>인증서 번호 없이 이름이나 전화번호만으로는 조회할 수 없습니다.</p>'},
+ {id:7,pin:true,title:'검사실 운영 일정 안내',date:'2036.12.01',body:
+  '<p>인간 인증 검사를 위한 임시 검사실을 다음과 같이 운영합니다. 검사는 사전 예약자에 한해 1인씩 진행합니다.</p>'+
+  '<table class="t"><tr><th>운영 기간</th><td>12. 21. – 12. 23. (3일간)</td></tr><tr><th>운영 시간</th><td>'+P.hours+'</td></tr><tr><th>검사 간격</th><td>20분 (매시 00분 · 20분 · 40분 시작)</td></tr><tr><th>장소</th><td>'+P.addr+'<br>'+P.name+'</td></tr><tr><th>신청 방법</th><td>누리집 [인증 신청]에서 예약 후 접수번호 발급</td></tr></table>'+
+  '<h4>유의 사항</h4><ul class="dash"><li>예약 시간 5분 전까지 검사실 앞에 도착해 주십시오.</li><li>현장에서 접수번호로 신청자를 확인합니다.</li><li>예약 시간이 지나면 검사가 어려울 수 있습니다.</li></ul>'+
+  '<p style="margin-top:20px"><a class="btn p" href="#/apply">인증 신청하기 ›</a></p>'},
+ {id:8,pin:true,title:'인간 인증 기준 개정 안내',date:'2036.12.05',body:
+  '<p>「인간 인증 표준」 일부 개정에 따라 2036년 12월 21일 검사분부터 개정 기준을 적용합니다.</p>'+
+  '<h4>주요 개정 내용</h4><ul class="dash"><li>행동 검사 항목 정비</li><li>판정 시 검사 항목 사이의 우선순위 명시</li><li>면접 심사 절차 표준화</li></ul>'+
+  '<h4>시행일</h4><p>2036. 12. 21.</p>'+
+  '<p>개정 기준의 세부 내용은 검사의 공정성을 위해 공개하지 않습니다.</p>'}
+];
+function sortedNotices(){
+ return NOTICES.slice().sort(function(a,b){ if(!!b.pin!==!!a.pin) return b.pin?1:-1; return b.date.localeCompare(a.date); });
+}
+
+/* ---------- 공통 ---------- */
+var timers = [];
+function clearTimers(){ timers.forEach(function(t){clearInterval(t);clearTimeout(t);}); timers=[]; }
+function parse(){
+ var h = location.hash.replace(/^#/,'') || '/';
+ var qi = h.indexOf('?'), path = qi<0?h:h.slice(0,qi), qs = qi<0?'':h.slice(qi+1);
+ var q = {}; qs.split('&').forEach(function(kv){ if(!kv) return; var p=kv.split('='); q[decodeURIComponent(p[0])]=decodeURIComponent((p[1]||'').replace(/\+/g,' ')); });
+ return { parts: path.split('/').filter(Boolean), q: q };
+}
+function ptop(menu, title, desc){
+ return '<section class="ptop"><div class="wrap"><div class="crumb"><a href="#/">홈</a> › '+menu+'</div><h1>'+title+'</h1>'+(desc?'<p>'+desc+'</p>':'')+'</div></section>';
+}
+function tabs(items, active){
+ return '<div class="tabs">'+items.map(function(t){return '<a href="'+t[0]+'"'+(t[1]===active?' class="on"':'')+'>'+t[2]+'</a>';}).join('')+'</div>';
+}
+function modal(title, body, yesLabel, onYes, noLabel){
+ var m=document.getElementById('modal');
+ document.getElementById('mT').textContent=title;
+ document.getElementById('mB').textContent=body;
+ var y=document.getElementById('mYes'), n=document.getElementById('mNo');
+ y.textContent=yesLabel||'확인'; n.textContent=noLabel||'닫기';
+ n.style.display = onYes ? '' : 'none';
+ y.onclick=function(){ m.classList.remove('open'); if(onYes) onYes(); };
+ n.onclick=function(){ m.classList.remove('open'); };
+ m.classList.add('open'); y.focus();
+}
+
+/* ---------- 홈 ---------- */
+function home(){
+ var n = sortedNotices().slice(0,4);
+ app.innerHTML =
+ '<section class="hero"><div class="wrap split">'+
+  '<div class="intro"><div class="eyebrow">OFFICIAL HUMAN VERIFICATION</div>'+
+   '<h1>인간 인증 업무를 수행하는<br>공식 인증 기관</h1>'+
+   '<p>인간인증시스템은 「인간 인증 표준」에 따라<br>인간 여부를 판정하고 공식 인간 인증서를<br>발급합니다.</p>'+
+   '<div class="btns"><a class="btn p" href="#/apply">인간 인증 신청 <span>›</span></a><a class="btn o" href="#/check">접수번호 조회</a></div></div>'+
+  '<div class="slider" id="slider">'+
+   '<a class="slide on" href="#/notice/2"><img src="assets/launch.jpg" alt="인간인증시스템 공식 출범식"><div class="shade"></div>'+
+    '<div class="cap"><div class="tag">기관 소식</div><h2>인간인증시스템 공식 출범</h2><span class="go">바로가기 <span>›</span></span></div></a>'+
+   '<a class="slide gfx" href="#/notice/7"><div class="grid"></div><svg class="ring"><use href="#seal"/></svg><div class="big"><b>12.21 – 12.23</b><span>TEMPORARY TEST ROOM</span></div>'+
+    '<div class="cap"><div class="tag">검사 안내</div><h2>임시 검사실 운영 및<br>인증 신청 접수</h2><div class="sub">'+P.name+'</div><span class="go">자세히 보기 <span>›</span></span></div></a>'+
+   '<a class="slide gfx" href="#/check/verify" style="background:linear-gradient(135deg,#0a2350,#0f3168 55%,#20467f)"><div class="grid"></div><svg class="ring"><use href="#seal"/></svg><div class="big"><b>VERIFY</b><span>CERTIFICATE CHECK</span></div>'+
+    '<div class="cap"><div class="tag">서비스 안내</div><h2>인간 인증서 진위확인<br>서비스 시행</h2><span class="go">바로가기 <span>›</span></span></div></a>'+
+   '<div class="ctrl"><div class="pg"><b id="sNo">1</b> / 3</div><button id="sPlay" aria-label="일시정지">'+I.pause+'</button><button id="sPrev" aria-label="이전">'+I.prev+'</button><button id="sNext" aria-label="다음">'+I.next+'</button></div>'+
+  '</div></div></section>'+
+ '<section class="band"><div class="wrap"><span class="lbl">검사실 운영</span><dl>'+
+  '<div><dt>기간</dt><dd>12. 21. – 12. 23.</dd></div><div><dt>시간</dt><dd>10:00 – 18:00 (점심 13:00 – 14:00)</dd></div><div><dt>장소</dt><dd>'+P.name+'</dd></div></dl>'+
+  '<a class="btn" href="#/apply">예약하기 ›</a></div></section>'+
+ '<section class="lower"><div class="wrap">'+
+  '<div><div class="sec-t"><h2>자주 찾는 서비스</h2><a href="#/guide">전체 서비스 ›</a></div><div class="quick">'+
+   '<a href="#/apply">'+I.doc+'인증 신청</a><a href="#/check">'+I.search+'접수번호 조회</a><a href="#/check/verify">'+I.shield+'인증서 진위확인</a><a href="#/guide/faq">'+I.faq+'자주 묻는 질문</a></div></div>'+
+  '<div><div class="sec-t"><h2>공지사항</h2><a href="#/notice">더보기 ›</a></div><ul class="nlist">'+
+   n.map(function(x){return '<li><a href="#/notice/'+x.id+'"><span class="t">'+(x.pin?'<em>공지</em>':'')+esc(x.title)+'</span><time>'+x.date+'</time></a></li>';}).join('')+
+  '</ul></div></div></section>';
+ // slider
+ var slides=[].slice.call(document.querySelectorAll('#slider .slide')), cur=0, playing=true;
+ function show(i){ cur=(i+slides.length)%slides.length; slides.forEach(function(s,k){s.classList.toggle('on',k===cur);}); document.getElementById('sNo').textContent=cur+1; }
+ var iv=setInterval(function(){ if(playing) show(cur+1); },6000); timers.push(iv);
+ document.getElementById('sPrev').onclick=function(){show(cur-1);};
+ document.getElementById('sNext').onclick=function(){show(cur+1);};
+ var pb=document.getElementById('sPlay');
+ pb.onclick=function(){ playing=!playing; pb.innerHTML=playing?I.pause:I.play; pb.setAttribute('aria-label',playing?'일시정지':'재생'); };
+}
+
+/* ---------- 인증 안내 ---------- */
+function guide(sub){
+ app.innerHTML = ptop('인증 안내','인증 안내','인간 인증 제도와 검사 절차를 안내합니다.')+
+ '<div class="wrap">'+tabs([['#/guide','intro','인간 인증이란'],['#/guide/faq','faq','자주 묻는 질문']], sub==='faq'?'faq':'intro')+
+ '<div class="content">'+(sub==='faq'?faqHtml():guideHtml())+'</div></div>';
+}
+function guideHtml(){
+ return '<div class="prose"><h2>인간 인증이란</h2>'+
+ '<p>인간 인증은 「인간 인증 표준」에 따라 신청자가 인간인지 판정하고, 인간으로 판정된 사람에게 공식 인간 인증서를 발급하는 제도입니다. 인간 인증서는 고용 계약, 금융 거래, 공공 서비스 신청에 필요합니다.</p></div>'+
+ '<h2>인증 절차</h2><div class="steps">'+
+  '<div><b>STEP 01</b><strong>인증 신청</strong><span>누리집에서 검사 일시를 예약하고 접수번호를 발급받습니다.</span></div>'+
+  '<div><b>STEP 02</b><strong>검사실 출석</strong><span>예약 시간 5분 전까지 도착해 접수번호로 신청자를 확인합니다.</span></div>'+
+  '<div><b>STEP 03</b><strong>인증 검사</strong><span>안내 요원의 안내에 따라 검사와 면접을 받습니다. 약 10분이 걸립니다.</span></div>'+
+  '<div><b>STEP 04</b><strong>판정 통보</strong><span>검사가 끝나면 현장에서 판정 결과를 통보합니다.</span></div></div>'+
+ '<div class="prose"><h2>검사 시 유의 사항</h2><ul class="dash">'+
+  '<li>검사는 1인씩 진행합니다. 동반인은 검사실 밖에서 기다려 주십시오.</li>'+
+  '<li>검사 중에는 안내 요원의 안내에 따라 이동합니다.</li>'+
+  '<li>미각 검사에서 신맛 사탕을 먹습니다. 식품 알레르기가 있거나 원하지 않으시면 현장에서 말씀해 주십시오.</li>'+
+  '<li>검사실 화면에는 카메라에 비친 신청자의 모습이 나오지만, 녹화하거나 저장하지 않습니다.</li>'+
+  '<li>검사 중 사진 촬영과 녹음은 할 수 없습니다.</li>'+
+  '<li>검사는 언제든 중단할 수 있습니다. 중단을 원하시면 손을 들어 주십시오.</li></ul>'+
+ '<h2>검사실 운영</h2><table class="t"><tr><th>기간</th><td>12. 21. – 12. 23.</td></tr><tr><th>시간</th><td>'+P.hours+'</td></tr><tr><th>장소</th><td>'+P.addr+'<br>'+P.name+'</td></tr><tr><th>비용</th><td>무료</td></tr></table>'+
+ '<p style="margin-top:22px"><a class="btn p" href="#/apply">인증 신청 ›</a></p></div>';
+}
+function faqHtml(){
+ var f=[
+  ['신청은 어떻게 하나요?','누리집 [인증 신청]에서 날짜와 시간을 고르고 이름과 휴대전화 번호를 입력하면 접수번호가 발급됩니다.'],
+  ['한 사람이 여러 번 신청할 수 있나요?','아니요. 휴대전화 번호 하나로 한 번만 접수할 수 있습니다. 일정을 바꾸려면 기존 접수를 취소한 뒤 다시 신청해 주십시오.'],
+  ['접수번호를 잊어버렸어요.','접수 완료 화면에 표시된 접수번호를 꼭 저장해 두십시오. 현장 안내 데스크에서 이름과 전화번호로 확인할 수도 있습니다.'],
+  ['예약을 취소하고 싶어요.','[인증서 조회 › 접수번호 조회]에서 접수번호와 전화번호 뒤 4자리를 입력한 뒤 취소할 수 있습니다. 검사 시작 시간이 지나면 취소할 수 없습니다.'],
+  ['검사는 얼마나 걸리나요?','검사와 면접을 합쳐 약 10분이 걸립니다. 예약 시간 5분 전까지 도착해 주십시오.'],
+  ['비용이 드나요?','인간 인증 검사와 인증서 발급은 무료입니다.'],
+  ['판정 결과는 언제 알 수 있나요?','검사가 끝나면 현장에서 바로 통보합니다.'],
+  ['비인간 판정을 받으면 어떻게 되나요?','「인간 인증 표준」에 따라 인증서는 발급되지 않습니다. 재검사 절차는 현장에서 안내합니다.']
+ ];
+ return '<div class="prose">'+f.map(function(x,i){return '<details class="faq"'+(i===0?' open':'')+'><summary>'+x[0]+'</summary><div>'+x[1]+'</div></details>';}).join('')+'</div>';
+}
+
+/* ---------- 인증 신청 ---------- */
+var ap = { step:1, date:HV.DATES[0].date, time:null, taken:{}, loaded:false, error:'', name:'', phone:'', agree:false, result:null, busy:false };
+function apply(){
+ if (ap.step===3 && !ap.result) ap.step=1;
+ app.innerHTML = ptop('인증 신청','인증 신청','검사 일시를 예약하고 접수번호를 발급받습니다.')+
+  '<div class="wrap"><div class="content">'+
+  '<div class="stepper no-print">'+['일정 선택','신청자 정보','접수 완료'].map(function(t,i){var s=i+1;return '<div class="'+(s===ap.step?'on':(s<ap.step?'done':''))+'"><b>STEP 0'+s+'</b>'+t+'</div>';}).join('')+'</div>'+
+  '<div id="ap"></div></div></div>';
+ renderStep();
+ if (ap.step===1) loadSlots();
+}
+function loadSlots(){
+ ap.loaded=false; ap.error=''; renderStep();
+ api.slots().then(function(r){
+  if (!r || !r.ok){ ap.error=(r&&r.message)||'예약 현황을 불러오지 못했습니다.'; ap.loaded=true; renderStep(); return; }
+  ap.taken={}; (r.taken||[]).forEach(function(id){ap.taken[id]=1;});
+  if (ap.time && ap.taken[HV.slotIdOf(ap.date,ap.time)]) ap.time=null;
+  ap.loaded=true; renderStep();
+ });
+}
+function remain(date){ var c=0; HV.TIMES.forEach(function(t){ if(!ap.taken[HV.slotIdOf(date,t)] && !HV.isPast(date,t)) c++; }); return c; }
+function renderStep(){
+ var el=document.getElementById('ap'); if(!el) return;
+ if (ap.step===1){
+  var h='<div class="datebar">'+HV.DATES.map(function(d){return '<button data-d="'+d.date+'" class="'+(d.date===ap.date?'on':'')+'"><b>'+d.label+'</b><span>'+(ap.loaded?'잔여 '+remain(d.date)+' / '+HV.TIMES.length:'확인 중')+'</span></button>';}).join('')+'</div>';
+  h+='<div class="slots-h">'+HV.dateLabel(ap.date)+' 검사 시간 <small><button class="btn g sm" id="reload">예약 현황 새로고침</button></small></div>';
+  if (ap.error) h+='<div class="msg e">'+esc(ap.error)+'</div>';
+  if (!ap.loaded) h+='<div class="empty"><span class="spinner d"></span> 예약 현황을 확인하고 있습니다.</div>';
+  else {
+   h+='<div class="slots">';
+   HV.TIMES.forEach(function(t,i){
+    if (t==='14:00') h+='<div class="lunch">13:00 – 14:00 점심시간 (접수 없음)</div>';
+    var id=HV.slotIdOf(ap.date,t), past=HV.isPast(ap.date,t), taken=!!ap.taken[id];
+    var st = past?'종료':(taken?'마감':'예약 가능');
+    h+='<button class="slot'+(ap.time===t?' sel':'')+'" data-t="'+t+'"'+(past||taken?' disabled':'')+'>'+t+'<span>'+st+'</span></button>';
+   });
+   h+='</div><div class="legend"><span><i></i>예약 가능</span><span><i style="background:#0b2a5b;border-color:#0b2a5b"></i>선택</span><span><i style="background:#f1f3f6"></i>마감 · 종료</span><span>검사 1회 20분 · 1인</span></div>';
+  }
+  h+='<div class="actions"><span style="color:var(--sub);font-size:14px">'+(ap.time?'선택한 일시: <b style="color:var(--ink)">'+HV.dateLabel(ap.date)+' '+ap.time+' – '+HV.endTime(ap.time)+'</b>':'검사 시간을 선택하십시오.')+'</span>'+
+   '<button class="btn p" id="toStep2"'+(ap.time?'':' disabled')+'>다음 단계 ›</button></div>';
+  el.innerHTML=h;
+  [].forEach.call(el.querySelectorAll('.datebar button'),function(b){ b.onclick=function(){ ap.date=b.getAttribute('data-d'); ap.time=null; renderStep(); }; });
+  [].forEach.call(el.querySelectorAll('.slot'),function(b){ b.onclick=function(){ ap.time=b.getAttribute('data-t'); renderStep(); }; });
+  var rl=document.getElementById('reload'); if(rl) rl.onclick=loadSlots;
+  document.getElementById('toStep2').onclick=function(){ if(!ap.time) return; ap.step=2; apply(); };
+ }
+ else if (ap.step===2){
+  el.innerHTML=
+  '<dl class="sumbox"><dt>검사 일시</dt><dd>'+HV.dateLabel(ap.date)+' '+ap.time+' – '+HV.endTime(ap.time)+'</dd><dt>장소</dt><dd>'+P.name+'</dd></dl>'+
+  '<div style="max-width:560px">'+
+  '<div class="field" id="fName"><label for="iName">이름<em>*</em></label><input type="text" id="iName" maxlength="20" autocomplete="name" value="'+esc(ap.name)+'"><div class="err">이름을 입력해 주십시오.</div></div>'+
+  '<div class="field" id="fPhone"><label for="iPhone">휴대전화 번호<em>*</em></label><input type="tel" id="iPhone" inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="010-0000-0000" value="'+esc(ap.phone)+'"><div class="hint">접수 확인과 일정 안내에만 사용합니다.</div><div class="err">휴대전화 번호를 정확히 입력해 주십시오.</div></div>'+
+  '</div>'+
+  '<div class="agree"><div class="scroll"><b>개인정보 수집·이용 동의</b><br>'+
+   '· 수집 항목: 이름, 휴대전화 번호<br>· 이용 목적: 검사 예약 접수, 일정 안내, 현장 신청자 확인<br>· 보유 기간: 검사실 운영 종료(12월 23일) 후 지체 없이 파기<br>· 동의를 거부할 수 있으나, 거부하면 신청할 수 없습니다.<br><br>'+
+   '이 누리집은 성균관대학교 영상학과 팀 튜링룸의 체험형 전시 《인간 인증》 예약 페이지이며, 수집한 정보는 전시 체험 예약에만 사용합니다. 자세한 내용은 <a href="#/privacy" style="text-decoration:underline">개인정보 처리방침</a>을 확인하십시오.</div>'+
+   '<label><input type="checkbox" id="iAgree"'+(ap.agree?' checked':'')+'> [필수] 개인정보 수집·이용에 동의합니다.</label></div>'+
+  '<div id="apMsg"></div>'+
+  '<div class="actions"><button class="btn g" id="back">‹ 일정 다시 선택</button><button class="btn p" id="submit">인증 신청</button></div>';
+  var nm=document.getElementById('iName'), ph=document.getElementById('iPhone'), ag=document.getElementById('iAgree');
+  nm.oninput=function(){ ap.name=nm.value; document.getElementById('fName').classList.remove('bad'); };
+  ph.oninput=function(){
+   var d=ph.value.replace(/\D/g,'').slice(0,11);
+   ph.value = d.length<4?d : d.length<8? d.slice(0,3)+'-'+d.slice(3) : d.slice(0,3)+'-'+d.slice(3,d.length-4)+'-'+d.slice(-4);
+   ap.phone=ph.value; document.getElementById('fPhone').classList.remove('bad');
+  };
+  ag.onchange=function(){ ap.agree=ag.checked; };
+  document.getElementById('back').onclick=function(){ ap.step=1; apply(); };
+  document.getElementById('submit').onclick=submit;
+  nm.focus();
+ }
+ else if (ap.step===3){
+  var r=ap.result;
+  el.innerHTML=
+  '<div class="receipt" id="receipt"><div class="h"><div><div class="t">인증 신청 접수증</div><div class="te">HUMAN VERIFICATION · RECEIPT</div></div><svg width="46" height="46" style="color:#0b2a5b"><use href="#seal"/></svg></div>'+
+  '<div class="no"><small>접수번호</small><b>'+esc(r.receipt)+'</b></div>'+
+  '<dl><dt>성명</dt><dd>'+esc(r.name)+'</dd><dt>검사 일시</dt><dd>'+HV.dateLabel(r.date)+' '+esc(r.time)+' – '+HV.endTime(r.time)+'</dd><dt>장소</dt><dd>'+P.name+'<br><span style="font-weight:500;color:var(--sub);font-size:14px">'+P.addr+'</span></dd><dt>상태</dt><dd><span class="status ok">접수 완료</span></dd></dl>'+
+  '<div class="foot"><div><small>위와 같이 인간 인증 검사 신청을 접수하였습니다.</small>인간인증시스템</div><svg class="stamp"><use href="#seal"/></svg></div></div>'+
+  '<div class="msg i" style="max-width:640px;margin:18px auto">접수번호는 현장 확인과 조회·취소에 필요합니다. 이 화면을 캡처하거나 접수번호를 저장해 두십시오. 예약 시간 5분 전까지 도착해 주십시오.</div>'+
+  '<div class="no-print" style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><button class="btn o" id="copy">접수번호 복사</button><a class="btn o" href="#/check">접수번호 조회</a><a class="btn p" href="#/" id="goHome">홈으로</a></div>';
+  document.getElementById('copy').onclick=function(){
+   var b=this;
+   (navigator.clipboard?navigator.clipboard.writeText(r.receipt):Promise.reject()).then(function(){b.textContent='복사했습니다';},function(){b.textContent=r.receipt;});
+  };
+  document.getElementById('goHome').onclick=function(){ resetApply(); };
+ }
+}
+function resetApply(){ ap.step=1; ap.time=null; ap.result=null; ap.name=''; ap.phone=''; ap.agree=false; }
+function submit(){
+ if (ap.busy) return;
+ var ok=true, box=document.getElementById('apMsg'); box.innerHTML='';
+ if (!ap.name.trim()){ document.getElementById('fName').classList.add('bad'); ok=false; }
+ if (!HV.normPhone(ap.phone)){ document.getElementById('fPhone').classList.add('bad'); ok=false; }
+ if (!ok) return;
+ if (!ap.agree){ box.innerHTML='<div class="msg e">개인정보 수집·이용에 동의해 주십시오.</div>'; return; }
+ var btn=document.getElementById('submit'); ap.busy=true; btn.disabled=true; btn.innerHTML='<span class="spinner"></span> 접수 중';
+ api.book({name:ap.name, phone:ap.phone, date:ap.date, time:ap.time}).then(function(r){
+  ap.busy=false;
+  if (r && r.ok){
+   ap.result=r; ap.step=3;
+   try{ localStorage.setItem('hv_last_receipt', r.receipt); }catch(e){}
+   apply(); return;
+  }
+  btn.disabled=false; btn.textContent='인증 신청';
+  var code=r&&r.code, msg=(r&&r.message)||'접수하지 못했습니다. 잠시 후 다시 시도해 주십시오.';
+  if (code==='TAKEN' || code==='PAST'){
+   modal('선택한 시간을 접수할 수 없습니다', msg, '시간 다시 선택', function(){ ap.step=1; ap.time=null; apply(); });
+  } else if (code==='DUP'){
+   modal('이미 접수된 번호입니다', msg, '접수번호 조회', function(){ location.hash='#/check'; });
+  } else {
+   box.innerHTML='<div class="msg e">'+esc(msg)+'</div>';
+  }
+ });
+}
+
+/* ---------- 인증서 조회 ---------- */
+function check(sub){
+ var verify = sub==='verify';
+ app.innerHTML = ptop('인증서 조회', verify?'인증서 진위확인':'접수번호 조회', verify?'인간 인증서의 발급 여부와 진위를 확인합니다.':'접수 내역을 확인하고 취소할 수 있습니다.')+
+ '<div class="wrap">'+tabs([['#/check','lookup','접수번호 조회'],['#/check/verify','verify','인증서 진위확인']], verify?'verify':'lookup')+
+ '<div class="content">'+(verify?verifyHtml():lookupHtml())+'</div></div>';
+ if (verify) bindVerify(); else bindLookup();
+}
+function lookupHtml(){
+ var last=''; try{ last=localStorage.getItem('hv_last_receipt')||''; }catch(e){}
+ return '<div class="box"><form id="lf">'+
+ '<div class="field"><label for="lR">접수번호<em>*</em></label><input type="text" id="lR" placeholder="HV-1221-01" value="'+esc(last)+'" autocapitalize="characters"></div>'+
+ '<div class="field"><label for="lP">휴대전화 번호 뒤 4자리<em>*</em></label><input type="tel" id="lP" inputmode="numeric" maxlength="4" placeholder="0000"></div>'+
+ '<button class="btn p" type="submit" style="width:100%">조회</button></form></div><div id="lres" style="max-width:640px"></div>';
+}
+function bindLookup(){
+ document.getElementById('lf').onsubmit=function(e){
+  e.preventDefault();
+  var rc=document.getElementById('lR').value.trim().toUpperCase(), l4=document.getElementById('lP').value.replace(/\D/g,'');
+  var out=document.getElementById('lres');
+  if (!rc || l4.length!==4){ out.innerHTML='<div class="msg e">접수번호와 전화번호 뒤 4자리를 입력해 주십시오.</div>'; return; }
+  out.innerHTML='<div class="empty"><span class="spinner d"></span> 조회 중입니다.</div>';
+  api.lookup(rc,l4).then(function(r){ showLookup(r,rc,l4); });
+ };
+}
+function showLookup(r, rc, l4){
+ var out=document.getElementById('lres'); if(!out) return;
+ if (!r || !r.ok){ out.innerHTML='<div class="msg e">'+esc((r&&r.message)||'조회하지 못했습니다.')+'</div>'; return; }
+ var active = r.status==='접수', past = HV.isPast(r.date, r.time);
+ out.innerHTML='<table class="t" style="margin-top:26px"><tr><th>접수번호</th><td><b>'+esc(r.receipt)+'</b></td></tr><tr><th>성명</th><td>'+esc(r.name)+'</td></tr>'+
+  '<tr><th>검사 일시</th><td>'+HV.dateLabel(r.date)+' '+esc(r.time)+' – '+HV.endTime(r.time)+'</td></tr><tr><th>장소</th><td>'+P.name+'</td></tr>'+
+  '<tr><th>상태</th><td><span class="status '+(active?'ok':'no')+'">'+(active?'접수 완료':'취소됨')+'</span></td></tr></table>'+
+  (active && !past ? '<button class="btn o" id="cx">접수 취소</button>' : (active?'<p style="color:var(--sub);font-size:14px">검사 시작 시간이 지나 취소할 수 없습니다.</p>':'<p><a class="btn p" href="#/apply">다시 신청하기 ›</a></p>'));
+ var cx=document.getElementById('cx');
+ if (cx) cx.onclick=function(){
+  modal('접수를 취소하시겠습니까?', HV.dateLabel(r.date)+' '+r.time+' 검사 접수를 취소합니다. 취소한 시간은 다른 신청자가 예약할 수 있습니다.', '접수 취소', function(){
+   cx.disabled=true; cx.innerHTML='<span class="spinner d"></span> 취소 중';
+   api.cancel(rc,l4).then(function(x){
+    if (x && x.ok){ api.lookup(rc,l4).then(function(y){ showLookup(y,rc,l4); }); modal('취소되었습니다', '접수번호 '+rc+'의 검사 접수를 취소했습니다.'); }
+    else { cx.disabled=false; cx.textContent='접수 취소'; modal('취소하지 못했습니다', (x&&x.message)||'잠시 후 다시 시도해 주십시오.'); }
+   });
+  }, '돌아가기');
+ };
+}
+function verifyHtml(){
+ return '<div class="box"><form id="vf"><div class="field"><label for="vN">인증서 번호<em>*</em></label><input type="text" id="vN" placeholder="HVC-0000-0000-0000"><div class="hint">인증서 우측 상단의 인증서 번호를 입력하십시오.</div></div>'+
+ '<button class="btn p" type="submit" style="width:100%">진위확인</button></form></div><div id="vres" style="max-width:640px"></div>';
+}
+function bindVerify(){
+ document.getElementById('vf').onsubmit=function(e){
+  e.preventDefault();
+  var v=document.getElementById('vN').value.trim(), out=document.getElementById('vres');
+  if (!v){ out.innerHTML='<div class="msg e">인증서 번호를 입력해 주십시오.</div>'; return; }
+  out.innerHTML='<div class="empty"><span class="spinner d"></span> 확인 중입니다.</div>';
+  var t=setTimeout(function(){ out.innerHTML='<div class="msg e">입력한 번호로 발급된 인간 인증서가 없습니다. 인증서는 판정 통보 후 발급되며, 발급 후 조회할 수 있습니다.</div>'; },700); timers.push(t);
+ };
+}
+
+/* ---------- 알림마당 ---------- */
+function notice(id, q){
+ var list=sortedNotices();
+ if (id){
+  var all=NOTICES.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  var i=-1; all.forEach(function(x,k){ if(String(x.id)===String(id)) i=k; });
+  if (i<0){ location.hash='#/notice'; return; }
+  var n=all[i], prev=all[i+1], next=all[i-1];
+  app.innerHTML=ptop('알림마당 › 공지사항','공지사항')+'<div class="wrap"><div class="content">'+
+   '<div class="view-h"><h2>'+(n.pin?'<span class="badge">공지</span>':'')+esc(n.title)+'</h2><div class="meta"><span>작성 인간인증시스템</span><span>등록일 '+n.date+'</span></div></div>'+
+   '<div class="view-b">'+n.body+'</div>'+
+   '<ul class="prevnext"><li><span>다음 글</span>'+(next?'<a href="#/notice/'+next.id+'">'+esc(next.title)+'</a>':'<em style="font-style:normal;color:var(--mute)">다음 글이 없습니다.</em>')+'</li>'+
+   '<li><span>이전 글</span>'+(prev?'<a href="#/notice/'+prev.id+'">'+esc(prev.title)+'</a>':'<em style="font-style:normal;color:var(--mute)">이전 글이 없습니다.</em>')+'</li></ul>'+
+   '<p style="text-align:right;margin-top:20px"><a class="btn g sm" href="#/notice">목록</a></p></div></div>';
+  return;
+ }
+ var kw=(q||'').trim(), rows=list.filter(function(x){ return !kw || x.title.indexOf(kw)>=0 || x.body.replace(/<[^>]+>/g,'').indexOf(kw)>=0; });
+ app.innerHTML=ptop('알림마당','공지사항','인간인증시스템의 새 소식과 안내를 알려 드립니다.')+'<div class="wrap"><div class="content">'+
+  '<div class="board-top"><span style="font-size:14px;color:var(--sub)">전체 <b style="color:var(--navy)">'+rows.length+'</b>건</span><form id="bf"><input id="bq" placeholder="제목·내용 검색" value="'+esc(kw)+'"><button class="btn p sm">검색</button></form></div>'+
+  (rows.length?'<table class="board"><thead><tr><th class="n">번호</th><th>제목</th><th class="d">등록일</th></tr></thead><tbody>'+
+  rows.map(function(x){return '<tr><td class="n">'+(x.pin?'<span class="badge" style="margin:0">공지</span>':x.id)+'</td><td><a href="#/notice/'+x.id+'">'+esc(x.title)+'</a></td><td class="d">'+x.date+'</td></tr>';}).join('')+
+  '</tbody></table>':'<div class="empty">검색 결과가 없습니다.</div>')+'</div></div>';
+ document.getElementById('bf').onsubmit=function(e){ e.preventDefault(); var v=document.getElementById('bq').value.trim(); location.hash='#/notice'+(v?'?q='+encodeURIComponent(v):''); };
+}
+
+/* ---------- 기관 소개 ---------- */
+function about(sub){
+ sub = sub||'greeting';
+ var T={greeting:'인사말',vision:'설립 목적',history:'연혁',org:'조직',location:'오시는 길'};
+ if(!T[sub]) sub='greeting';
+ var body='';
+ if (sub==='greeting') body=
+  '<div class="greet"><div class="prose">'+
+  '<h2>인간인증시스템 누리집을 찾아 주신 여러분께 인사드립니다.</h2>'+
+  '<p>2034년, 한 기업이 채용한 신입 사원 47명이 사람이 아니었다는 사실이 밝혀졌습니다. 그들은 면접을 통과했고, 석 달 동안 동료로 일했습니다. 그날 이후 우리 사회는 눈앞의 사람이 사람인지 확인할 방법을 잃었습니다.</p>'+
+  '<p>인간인증시스템은 그 질문에 공식적으로 답하기 위해 세워졌습니다. 우리는 「인간 인증 표준」에 따라 모든 신청자를 같은 기준과 같은 절차로 검사합니다. 판정에는 예외가 없으며, 심사관의 감정이 개입하지 않습니다.</p>'+
+  '<p>인간이라는 사실이 증명해야 하는 사실이 된 시대에, 인간인증시스템이 그 증명의 기준이 되겠습니다.</p>'+
+  '<div class="sign"><small>인간인증시스템</small>원장</div></div>'+
+  '<aside>'+'<svg><use href="#seal"/></svg><p>인간인증시스템 상징<br>지문과 이중 원은 개인의 고유성과<br>공정한 기준을 뜻합니다.</p></aside></div>';
+ else if (sub==='vision') body=
+  '<h2>설립 목적</h2><div class="prose"><p>인간인증시스템은 사람과 AI 휴머노이드를 눈으로 구별할 수 없게 된 환경에서, 인간 여부를 공식적으로 판정하고 그 결과를 증명하는 인간 인증서를 발급하기 위해 설립되었습니다.</p></div>'+
+  '<h2>미션</h2><div class="prose"><p style="font-size:20px;font-weight:800;color:var(--navy)">확인된 인간이 신뢰받는 사회</p></div>'+
+  '<h2>핵심 가치</h2><div class="values"><div><b>정확성</b><span>모든 신청자에게 같은 검사, 같은 기준을 적용합니다.</span></div><div><b>중립성</b><span>판정에는 심사관의 감정과 판단이 개입하지 않습니다.</span></div><div><b>신뢰성</b><span>위조할 수 없는 인증서와 진위확인 체계를 운영합니다.</span></div></div>';
+ else if (sub==='history') body=
+  '<h2>연혁</h2><ul class="hist">'+
+  [['2034.','국내 최대 규모 AI 위장 취업 사건 발생'],['2035. 03.','인간 인증 제도 도입을 위한 범정부 협의체 구성'],['2035. 10.','「인간 인증 표준」 제정'],['2036. 03.','1기 인증심사관 12명 임용 결정'],['2036. 04. 01.','인간인증시스템 공식 출범'],['2036. 09.','기업 채용 시 인간 인증서 제출 의무화'],['2036. 11.','인증서 진위확인 서비스 개시'],['2036. 12.','임시 검사실 운영 (성균관대학교 경영관 성균갤러리)']]
+   .map(function(x){return '<li><b>'+x[0]+'</b>'+x[1]+'</li>';}).join('')+'</ul>';
+ else if (sub==='org') body=
+  '<h2>조직</h2><div class="org"><div class="top">원장</div><div class="v"></div><div class="row">'+
+  '<div class="col"><b>인증심사국</b><span>검사운영과</span><span>면접심사과</span></div>'+
+  '<div class="col"><b>표준관리국</b><span>표준연구과</span><span>표본관리과</span></div>'+
+  '<div class="col"><b>인증서비스국</b><span>인증서발급과</span><span>민원안내과</span></div></div></div>';
+ else body=
+  '<h2>오시는 길</h2><div class="mapcard"><div class="vis"><div class="g"></div><div class="pin">'+I.pin+'성균갤러리</div></div>'+
+  '<div class="info"><h3 style="margin-top:0">임시 검사실</h3><table class="t"><tr><th>주소</th><td>'+P.addr+'<br>'+P.name+'</td></tr><tr><th>운영 기간</th><td>12. 21. – 12. 23.</td></tr><tr><th>운영 시간</th><td>'+P.hours+'</td></tr></table>'+
+  '<div class="btns"><a class="btn o sm" target="_blank" rel="noopener" href="https://map.naver.com/p/search/'+encodeURIComponent('성균관대학교 경영관')+'">네이버 지도</a><a class="btn o sm" target="_blank" rel="noopener" href="https://map.kakao.com/?q='+encodeURIComponent('성균관대학교 경영관')+'">카카오맵</a></div></div></div>'+
+  '<h3>대중교통</h3><ul class="dash"><li>지하철 4호선 혜화역 4번 출구에서 성균관대학교 방면으로 도보 약 15분</li><li>혜화역에서 마을버스 종로08번을 타고 성균관대학교 정문 하차</li></ul>'+
+  '<h3>안내</h3><ul class="dash"><li>임시 검사실은 교내 경영관 1층 성균갤러리에 있습니다.</li><li>주차 공간이 없으니 대중교통을 이용해 주십시오.</li></ul>';
+ app.innerHTML=ptop('기관 소개','기관 소개','인간 인증 업무를 수행하는 공식 인증 기관입니다.')+'<div class="wrap">'+
+  tabs(Object.keys(T).map(function(k){return ['#/about/'+k,k,T[k]];}), sub)+'<div class="content">'+body+'</div></div>';
+}
+
+/* ---------- 개인정보 처리방침 ---------- */
+function privacy(){
+ app.innerHTML=ptop('개인정보 처리방침','개인정보 처리방침')+'<div class="wrap"><div class="content"><div class="prose">'+
+ '<h2>1. 처리 목적</h2><p>검사(전시 체험) 예약 접수, 일정 안내, 현장 신청자 확인을 위해 개인정보를 처리합니다.</p>'+
+ '<h2>2. 수집 항목</h2><p>이름, 휴대전화 번호 (필수)</p>'+
+ '<h2>3. 보유 및 파기</h2><p>검사실 운영 종료(12월 23일) 후 지체 없이 파기합니다.</p>'+
+ '<h2>4. 제3자 제공</h2><p>수집한 개인정보를 다른 곳에 제공하지 않습니다.</p>'+
+ '<h2>5. 저장 위치</h2><p>예약 정보는 운영팀의 Google 스프레드시트(Google LLC)에 저장되며, 운영팀만 열람합니다.</p>'+
+ '<h2>6. 동의 거부 권리</h2><p>개인정보 수집·이용에 동의하지 않을 수 있습니다. 다만 동의하지 않으면 예약할 수 없습니다.</p>'+
+ '<h2>7. 운영 주체 안내</h2><p>이 누리집은 성균관대학교 영상학과 팀 튜링룸(Turing Room)이 만든 체험형 전시 《인간 인증》(HUMAN VERIFICATION)의 예약 페이지입니다. 인간인증시스템은 작품 속 기관이며, 수집한 정보는 전시 체험 예약에만 사용합니다.</p>'+
+ '<p>개인정보 열람·정정·삭제 요청은 전시 현장 운영 데스크에서 받습니다.</p>'+
+ '</div></div></div>';
+}
+
+/* ---------- 라우터 ---------- */
+var lastM=null;
+function route(){
+ clearTimers();
+ document.getElementById('modal').classList.remove('open');
+ document.getElementById('gnb').classList.remove('open');
+ var r=parse(), p=r.parts, m=p[0]||'';
+ [].forEach.call(document.querySelectorAll('#gnb a'),function(a){ a.classList.toggle('on', a.getAttribute('data-m')===m); });
+ if (m!=='apply' && ap.step===3) resetApply();
+ if (m==='apply' && lastM!=='apply' && ap.step!==3) ap.step=1;
+ lastM=m;
+ if (m==='guide') guide(p[1]);
+ else if (m==='apply') apply();
+ else if (m==='check') check(p[1]);
+ else if (m==='notice') notice(p[1], r.q.q);
+ else if (m==='about') about(p[1]);
+ else if (m==='privacy') privacy();
+ else home();
+ document.title = (m? (document.querySelector('.ptop h1')||{}).textContent+' | ' : '') + '인간인증시스템';
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', route);
+document.getElementById('menuBtn').onclick=function(){ document.getElementById('gnb').classList.toggle('open'); };
+document.getElementById('srchBtn').onclick=function(){ var s=document.getElementById('searchRow'); s.classList.toggle('open'); if(s.classList.contains('open')) document.getElementById('q').focus(); };
+document.getElementById('searchForm').onsubmit=function(e){ e.preventDefault(); var v=document.getElementById('q').value.trim(); document.getElementById('searchRow').classList.remove('open'); location.hash='#/notice'+(v?'?q='+encodeURIComponent(v):''); };
+document.addEventListener('keydown',function(e){ if(e.key==='Escape') document.getElementById('modal').classList.remove('open'); });
+route();
+})();
+</script>
+</body>
+</html>

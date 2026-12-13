@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>운영자 예약 명단 | 인간인증시스템</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--navy:#0b2a5b;--line:#d9dee6;--ink:#1a1f2b;--sub:#5a6272;--mute:#8a93a3;--bg2:#f4f6f9;--red:#b23b2e;--ok:#1f7a4d}
+body{font-family:Pretendard,'Noto Sans KR',sans-serif;color:var(--ink);background:var(--bg2);font-size:15px;line-height:1.55;word-break:keep-all}
+button,input{font:inherit}
+button{cursor:pointer}
+.top{background:var(--navy);color:#fff}
+.top .in{max-width:1100px;margin:0 auto;padding:16px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.top b{font-size:18px}.top span{opacity:.7;font-size:13px}
+.in{max-width:1100px;margin:0 auto;padding:24px 20px}
+.card{background:#fff;border:1px solid var(--line);padding:24px}
+.login{max-width:420px;margin:60px auto}
+.login h1{font-size:21px;margin-bottom:6px}.login p{color:var(--sub);font-size:14px;margin-bottom:18px}
+input[type=password]{width:100%;height:50px;border:1px solid #c3cad5;padding:0 14px;font-size:16px;margin-bottom:12px}
+.btn{height:44px;padding:0 18px;border:1px solid var(--navy);background:var(--navy);color:#fff;font-weight:700}
+.btn.o{background:#fff;color:var(--navy)}
+.btn.s{height:32px;padding:0 10px;font-size:13px;border-color:#e2b3ad;background:#fff;color:var(--red)}
+.btn[disabled]{opacity:.5}
+.err{color:var(--red);font-size:14px;margin-top:8px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.dates{display:flex;gap:6px;flex-wrap:wrap}
+.dates button{border:1px solid #c3cad5;background:#fff;padding:10px 16px;font-weight:700}
+.dates button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.dates button small{font-weight:500;opacity:.75;margin-left:6px}
+.stats{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap}
+.stats div{background:#fff;border:1px solid var(--line);padding:12px 18px;min-width:130px}
+.stats b{display:block;font-size:24px;color:var(--navy)}
+.stats span{font-size:13px;color:var(--sub)}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--line)}
+th,td{border-bottom:1px solid var(--line);padding:10px 12px;text-align:left;font-size:14.5px;vertical-align:middle}
+th{background:#eef1f5;font-size:13px;color:var(--sub)}
+td.t{font-weight:800;width:70px;font-variant-numeric:tabular-nums}
+tr.empty td{color:#a6aebb}
+tr.lunch td{background:#f8f9fb;color:var(--mute);text-align:center;font-size:13px}
+.st{font-size:12.5px;font-weight:800;padding:2px 8px;border:1px solid}
+.st.ok{color:var(--ok);border-color:#9fd0b6;background:#eef8f2}
+.st.no{color:var(--red);border-color:#efc9c4;background:#fdf3f2}
+h2{font-size:17px;margin:30px 0 10px}
+.note{font-size:13px;color:var(--sub);margin-top:10px}
+@media (max-width:700px){ th:nth-child(6),td:nth-child(6){display:none} td,th{padding:9px 8px;font-size:13.5px} }
+</style>
+<script src="config.js"></script>
+<script src="assets/hv.js"></script>
+</head>
+<body>
+<div class="top"><div class="in"><div><b>인간인증시스템 · 운영자 예약 명단</b><br><span id="mode"></span></div><div id="topBtns"></div></div></div>
+<div id="root"></div>
+<script>
+(function(){
+'use strict';
+var HV=window.HV, esc=HV.esc, api=HV.api, root=document.getElementById('root');
+document.getElementById('mode').textContent = HV.demo ? '데모 모드 (이 브라우저에 저장된 예약만 보입니다 · 비밀번호 demo)' : 'Google 시트 연동';
+var key=''; try{ key=sessionStorage.getItem('hv_admin_key')||''; }catch(e){}
+var rows=[], day=HV.DATES[0].date, timer=null;
+
+function login(msg){
+ document.getElementById('topBtns').innerHTML='';
+ root.innerHTML='<div class="in"><div class="card login"><h1>운영자 로그인</h1><p>Apps Script 스크립트 속성에 넣은 ADMIN_KEY를 입력하십시오.</p>'+
+ '<form id="lf"><input type="password" id="pw" placeholder="비밀번호" autocomplete="current-password"><button class="btn" style="width:100%">명단 보기</button></form>'+(msg?'<div class="err">'+esc(msg)+'</div>':'')+'</div></div>';
+ document.getElementById('lf').onsubmit=function(e){ e.preventDefault(); key=document.getElementById('pw').value; load(true); };
+ document.getElementById('pw').focus();
+}
+function load(first){
+ if (first) root.innerHTML='<div class="in">불러오는 중…</div>';
+ api.admin(key).then(function(r){
+  if (!r || !r.ok){ key=''; try{sessionStorage.removeItem('hv_admin_key');}catch(e){} if (timer) clearInterval(timer); login((r&&r.message)||'불러오지 못했습니다.'); return; }
+  try{ sessionStorage.setItem('hv_admin_key', key); }catch(e){}
+  rows=r.rows||[]; render();
+  if (!timer) timer=setInterval(function(){ load(false); }, 30000);
+ });
+}
+function render(){
+ var tb=document.getElementById('topBtns');
+ tb.innerHTML='<button class="btn o" id="rf">새로고침</button> <button class="btn o" id="csv">CSV</button> <button class="btn o" id="lo">로그아웃</button>';
+ document.getElementById('rf').onclick=function(){ load(false); };
+ document.getElementById('csv').onclick=csv;
+ document.getElementById('lo').onclick=function(){ key=''; try{sessionStorage.removeItem('hv_admin_key');}catch(e){} if(timer){clearInterval(timer);timer=null;} login(); };
+ var active=rows.filter(function(r){return r.status==='접수';});
+ var byId={}; active.forEach(function(r){ byId[r.slotId]=r; });
+ var h='<div class="in"><div class="bar"><div class="dates">'+HV.DATES.map(function(d){
+   var c=active.filter(function(r){return r.date===d.date;}).length;
+   return '<button data-d="'+d.date+'" class="'+(d.date===day?'on':'')+'">'+d.label+'<small>'+c+' / '+HV.TIMES.length+'</small></button>';}).join('')+'</div>'+
+  '<span class="note">30초마다 자동 갱신 · 마지막 갱신 '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</span></div>';
+ var dayActive=active.filter(function(r){return r.date===day;});
+ h+='<div class="stats"><div><b>'+dayActive.length+'</b><span>'+HV.dateLabel(day)+' 접수</span></div><div><b>'+(HV.TIMES.length-dayActive.length)+'</b><span>남은 타임</span></div><div><b>'+active.length+'</b><span>전체 접수</span></div><div><b>'+(rows.length-active.length)+'</b><span>전체 취소</span></div></div>';
+ h+='<table><thead><tr><th>시간</th><th>접수번호</th><th>이름</th><th>전화번호</th><th>상태</th><th>접수 시각</th><th></th></tr></thead><tbody>';
+ HV.TIMES.forEach(function(t){
+  if (t==='14:00') h+='<tr class="lunch"><td colspan="7">13:00 – 14:00 점심시간</td></tr>';
+  var r=byId[HV.slotIdOf(day,t)];
+  if (r) h+='<tr><td class="t">'+t+'</td><td><b>'+esc(r.receipt)+'</b></td><td>'+esc(r.name)+'</td><td><a href="tel:'+esc(r.phone.replace(/\D/g,''))+'">'+esc(r.phone)+'</a></td><td><span class="st ok">접수</span></td><td>'+esc(r.createdAt)+'</td><td><button class="btn s" data-c="'+esc(r.receipt)+'">취소</button></td></tr>';
+  else h+='<tr class="empty"><td class="t">'+t+'</td><td colspan="6">—</td></tr>';
+ });
+ h+='</tbody></table>';
+ var cancelled=rows.filter(function(r){return r.status!=='접수';});
+ if (cancelled.length){
+  h+='<h2>취소 내역</h2><table><thead><tr><th>접수번호</th><th>일시</th><th>이름</th><th>전화번호</th><th>취소 시각</th></tr></thead><tbody>'+
+   cancelled.map(function(r){return '<tr><td>'+esc(r.receipt)+'</td><td>'+HV.dateLabel(r.date)+' '+esc(r.time)+'</td><td>'+esc(r.name)+'</td><td>'+esc(r.phone)+'</td><td>'+esc(r.cancelledAt)+'</td></tr>';}).join('')+'</tbody></table>';
+ }
+ h+='<p class="note">명단에는 개인정보가 들어 있습니다. 운영 종료(12월 23일) 후 Google 시트의 예약 데이터를 삭제해 주십시오.</p></div>';
+ root.innerHTML=h;
+ [].forEach.call(root.querySelectorAll('.dates button'),function(b){ b.onclick=function(){ day=b.getAttribute('data-d'); render(); }; });
+ [].forEach.call(root.querySelectorAll('button[data-c]'),function(b){ b.onclick=function(){
+  var rc=b.getAttribute('data-c');
+  if (!window.confirm(rc+' 접수를 취소할까요?')) return;
+  b.disabled=true;
+  api.adminCancel(rc,key).then(function(x){ if(!x||!x.ok) alert((x&&x.message)||'취소하지 못했습니다.'); load(false); });
+ }; });
+}
+function csv(){
+ var head=['접수번호','일자','시간','이름','전화번호','상태','접수시각','취소시각'];
+ var lines=[head.join(',')].concat(rows.slice().sort(function(a,b){return (a.date+a.time).localeCompare(b.date+b.time);}).map(function(r){
+  return [r.receipt,r.date,r.time,r.name,r.phone,r.status,r.createdAt,r.cancelledAt].map(function(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }).join(',');
+ }));
+ var blob=new Blob(['﻿'+lines.join('\n')],{type:'text/csv;charset=utf-8'});
+ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='인간인증_예약명단.csv'; document.body.appendChild(a); a.click(); a.remove();
+}
+if (key) load(true); else login();
+})();
+</script>
+</body>
+</html>
